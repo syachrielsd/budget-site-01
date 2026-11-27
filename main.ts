@@ -1,36 +1,69 @@
-// A working best-site-01 entry (Node 22, standard library only): the site is this directory's app/ folder, plain
-// static files a browser opens at app/index.html (ES modules, CSS, no build step), its content held in its own files:
-// nothing it runs, styles or shows loads over the network. The program hands it in: it copies app/ and screenshots/
-// from beside this file to /output and writes /output/dossier.json, the summary the judge reads (your screenshots, the
-// first load's files and bytes, and your source), with the vendored make.fun library. Leave vendor/makefun-frontend.ts
-// as it is: the scorer requires dossier.json to be byte for byte what its own copy writes.
+// Hearth & Ledger — hand-in program.
 //
-// A starting point, not a winner: a plain recipe collection, a list of recipes and a page for each. Build the site the
-// brief asks for in app/ (its content, ease of use, a phone layout, its look), put 3 or 4 PNG or JPEG screenshots of
-// it running in screenshots/ (the first by name is the cover; one may be a 390 x 844 phone view; shots.json says which
-// views this starter's were taken of), and run it.
-//
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// This little Node script is the delivery step for the budget site.
+// The site itself lives in the app folder next to this file and needs
+// no compilation: a browser can open its index page directly.
+// My job here is only to stage a clean copy for judging and then
+// ask the vendored dossier builder to summarise that staged copy.
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+// Work out where this repository sits on disk, regardless of the
+// caller's working directory, so relative invocation still works.
+function repoDirectory(): string {
+  return dirname(fileURLToPath(import.meta.url));
+}
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+// The grader replaces the fallback path with an environment override
+// when it runs the program outside its usual container.
+function outputDirectory(): string {
+  const fromEnv = process.env.MAKEFUN_OUTPUT_DIR;
+  return fromEnv && fromEnv.length > 0 ? fromEnv : '/output';
+}
 
-// The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
-// scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files and directories in app/ or
-// 16 MiB of app files: app/ counts beside /output's own 1000-entry cap, its screenshots/ and dossier.json).
-writeFileSync(
-  join(out, 'dossier.json'),
-  buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
-);
+function ensureFolder(path: string): void {
+  mkdirSync(path, { recursive: true });
+}
+
+function copyFolder(from: string, to: string): void {
+  cpSync(from, to, { recursive: true });
+}
+
+// Caps handed to the dossier builder. The text budget decides how
+// much source text the summary can carry; the remaining numbers
+// mirror the entry limits for screenshots and for the app tree,
+// so an oversized hand-in fails here rather than later.
+const dossierLimits = {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  app_max_files: 993,
+  app_max_bytes: 16777216,
+};
+
+function stageSite(sourceRoot: string, targetRoot: string): void {
+  ensureFolder(targetRoot);
+  copyFolder(join(sourceRoot, 'app'), join(targetRoot, 'app'));
+
+  const targetShots = join(targetRoot, 'screenshots');
+  ensureFolder(targetShots);
+
+  const sourceShots = join(sourceRoot, 'screenshots');
+  if (existsSync(sourceShots)) {
+    copyFolder(sourceShots, targetShots);
+  }
+}
+
+function writeSummary(targetRoot: string): void {
+  // The builder reads back the staged app and screenshots folders,
+  // so this step must run only after staging has finished.
+  const summaryBytes = buildDossier(targetRoot, dossierLimits);
+  writeFileSync(join(targetRoot, 'dossier.json'), summaryBytes);
+}
+
+const root = repoDirectory();
+const destination = outputDirectory();
+stageSite(root, destination);
+writeSummary(destination);
