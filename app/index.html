@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearth &amp; Ledger — Household Budget Planner</title>
+<meta name="description" content="A working household budget planner: monthly plan, 50/30/20 checker, savings goals, bills and emergency fund — all computing live.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/">
+    <span class="brand-mark" aria-hidden="true">H</span>
+    <span class="brand-text">Hearth <em>&amp;</em> Ledger<small>Household budget, kept honestly</small></span>
+  </a>
+  <nav class="mainnav" aria-label="Main">
+    <a href="#/" data-nav="dashboard">Dashboard</a>
+    <a href="#/planner" data-nav="planner">Monthly Planner</a>
+    <a href="#/rule" data-nav="rule">50 / 30 / 20 Check</a>
+    <a href="#/savings" data-nav="savings">Savings Goal</a>
+    <a href="#/bills" data-nav="bills">Bills &amp; Subscriptions</a>
+    <a href="#/emergency" data-nav="emergency">Emergency Fund</a>
+    <a href="#/guide" data-nav="guide">Guide</a>
+  </nav>
+</header>
+
+<div class="example-banner" role="note">
+  <strong>Example household, real maths.</strong>
+  Every figure on this site is a prefilled example for the Hartley household — and every figure is editable.
+  Change any number and the totals, bars and verdicts recompute instantly. Your edits are kept in this browser only.
+  <button type="button" id="reset-all" class="linklike">Reset everything to the examples</button>
+</div>
+
+<main id="app" tabindex="-1"></main>
+
+<footer class="sitefoot">
+  <p><strong>Hearth &amp; Ledger</strong> — a household budget site built to be used, not admired.
+  Planner, 50/30/20 checker, savings-goal calculator, bill tracker and emergency-fund calculator, all on this one site.</p>
+  <p class="foot-links">
+    <a href="#/planner">Start with this month&rsquo;s plan</a> ·
+    <a href="#/rule">Check the 50/30/20 balance</a> ·
+    <a href="#/emergency">Size the emergency fund</a> ·
+    <a href="#/guide">Read the guide</a>
+  </p>
+  <p class="fineprint">Figures are illustrative examples, not financial advice. Interest in the calculators is compounded monthly at the rate you enter.</p>
+</footer>
+</body>
+</html>
